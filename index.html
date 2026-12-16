@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Apple Watch 選單模擬器</title>
+<title>Apple Watch 找 App 挑戰（新分類）</title>
 <meta name="claude:search" content="Apple Watch 螢幕模擬網頁：仿 watchOS 六邊形蜂窩主畫面（魚眼縮放、慣性滑動、數位錶冠縮放）與條列式 App 選單，使用 50 個內建 App 圖示。含找 App 任務計時、誤觸次數紀錄與 CSV，供 HCI 使用者研究原型使用。">
 <style>
 :root{--bg:#f2f2f5;--fg:#1d1d1f;--card:#fff;--line:#d8d8de;--ac:#0a84ff;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
@@ -36,6 +36,7 @@ p.s{margin:0 0 14px;font-size:13px;opacity:.7;line-height:1.5}
 .row small{font-size:16px;opacity:.5;font-weight:400;margin-left:-6px}
 .row.back{color:#0a84ff;font-size:20px;padding-left:12px}
 .clabel{position:absolute;top:16px;left:50%;transform:translateX(-50%);background:#fff;color:#1c1c1e;padding:3px 12px;border-radius:12px;font-size:12px;font-weight:600;letter-spacing:.5px;white-space:nowrap;z-index:998;pointer-events:none;display:none}
+.catlab{position:absolute;left:0;top:0;background:none;color:#8e8e93;padding:3px 12px;font-size:18px;font-weight:600;letter-spacing:.5px;white-space:nowrap;z-index:999;pointer-events:none;display:none}
 .sep{position:absolute;left:0;top:0;width:230px;height:1px;background:#6e6e73;transform-origin:0 0;pointer-events:none;display:none}
 .seg button.on{background:var(--ac);color:#fff}
 .go{width:100%;padding:11px;border:0;border-radius:10px;background:var(--ac);color:#fff;font-size:15px;cursor:pointer}
@@ -75,6 +76,9 @@ body{background:#e9e9ee}
 .ask small{display:block;font-size:14px;opacity:.7}.ask b{display:block;font-size:30px;margin-top:4px}
 .toast{font-size:16px;padding:8px 18px;border-radius:18px;bottom:30px;font-weight:600}
 .toast.ok{background:#30d158;color:#fff}.toast.bad{background:#ff453a;color:#fff}
+.bk{width:34px;height:34px;border-radius:50%;border:1px solid var(--line);background:var(--card);color:var(--fg);display:grid;place-items:center;cursor:pointer;padding:0;flex:none}
+.chk{display:flex!important;align-items:center;gap:10px;margin:0!important;cursor:pointer}.chk input{width:20px;height:20px;accent-color:var(--ac);flex:none}.chk small{display:block;font-weight:400;font-size:12px;opacity:.65;margin-top:2px}
+.bar{align-items:center}
 .sum{display:flex;gap:8px}.sum div{flex:1;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 6px;text-align:center}
 .sum small{display:block;font-size:12px;opacity:.7}.sum b{display:block;font-size:20px;margin-top:4px}
 </style>
@@ -87,17 +91,18 @@ body{background:#e9e9ee}
    <ol>
     <li>請在<b>最短的時間</b>內完成 <b>10 題</b>。</li>
     <li>每一題，手錶下方會告訴你要找哪一個 App。</li>
-    <li>用手指在手錶畫面上滑動，找到後<b>點一下</b>它。</li>
+    <li>用手指在手錶畫面上滑動，找到後<b>點一下</b>它。電腦可用滑鼠拖曳或滾輪。</li>
     <li>點對會顯示<span class="tag ok">綠色</span>的「已開啟…」並自動換下一題；點錯會顯示<span class="tag bad">紅色</span>，請繼續找。</li>
     <li>計時只算你找 App 的時間。錯誤點擊也會被記錄，所以又快又準最好，不要亂點。</li>
    </ol></div>
-  <div class="card"><label for="pid">受試者編號</label><input id="pid" type="text" inputmode="text" autocomplete="off"></div>
+  <div class="card"><label for="pid">受試者編號</label><input id="pid" type="text" inputmode="text" autocomplete="off" placeholder="例如：P01"></div>
   <div class="card"><label>選擇模式</label>
    <div class="modes" id="modes"><button data-m="grid">蜂窩式</button><button data-m="cat">蜂窩式(有分類)</button><button data-m="list">條列式</button><button data-m="catlist">條列式(有分類)</button></div></div>
+  <div class="card"><label class="chk" for="prac"><input type="checkbox" id="prac"><span>練習模式<small>倒數 20 秒，不限題數，時間到結束</small></span></label></div>
   <button id="go" class="go" disabled>開始</button>
  </section>
  <section id="s-game" class="scr" style="display:none">
-  <div class="bar"><span id="qno">1 / 10</span><span id="clock">0.0 秒</span></div>
+  <div class="bar"><span id="qno">1 / 10</span><span id="clock">0.0 秒</span><button class="bk" title="回到首頁" aria-label="回到首頁"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l9-8 9 8"/><path d="M5 10v10h5v-6h4v6h5V10"/></svg></button></div>
   <div id="stageBox"><div class="stage" id="stage">
    <div class="crown" id="crown" title="拖曳或滾動：上下捲動"></div><div class="btn2"></div><div class="body"></div>
    <div class="screen" id="screen">
@@ -110,7 +115,8 @@ body{background:#e9e9ee}
   <div class="ask"><small>找到並點選</small><b id="tgtName">—</b></div>
  </section>
  <section id="s-end" class="scr" style="display:none">
-  <div class="hd"><h1>完成！</h1><p class="sub" id="endMode"></p></div>
+  <div class="bar" style="justify-content:flex-end"><button class="bk" title="回到首頁" aria-label="回到首頁"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l9-8 9 8"/><path d="M5 10v10h5v-6h4v6h5V10"/></svg></button></div>
+  <div class="hd"><div class="emo">🎉</div><h1 id="endTitle">完成！</h1><p class="sub" id="endMode"></p></div>
   <div class="sum"><div><small>總時間</small><b id="eTotal">0</b></div><div><small>錯誤次數</small><b id="eErr">0</b></div><div><small>平均每題</small><b id="eAvg">0</b></div></div>
   <div class="card"><div class="tw"><table><thead><tr><th>題</th><th>目標</th><th>時間(秒)</th><th>誤觸</th></tr></thead><tbody id="log"></tbody></table></div></div>
   <button class="go alt" id="cp">複製 CSV</button>
@@ -131,31 +137,33 @@ for(let r=0;r<15;r++){const n=r%2?4:3;for(let i=0;i<n;i++){if(r===13&&i===3)cont
 let seed=7;const rnd=()=>{seed|=0;seed=seed+0x6D2B79F5|0;let t=Math.imul(seed^seed>>>15,1|seed);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
 const order=apps.map((_,i)=>i);for(let i=order.length-1;i>0;i--){const j=Math.floor(rnd()*(i+1));[order[i],order[j]]=[order[j],order[i]]}
 cells.forEach((c,k)=>{const a=apps[order[k]];a.x=c[0];a.y=c[1]});
-const GAP=34,CATS=[
-["健康監測","心率|心電圖|血氧濃度|生命徵象|睡眠|用藥|經期追蹤|正念|噪音"],
-["運動與戶外","活動記錄|體能訓練|準備指數|水深|潮汐"],
-["通訊與社交","電話|訊息|郵件|聯絡人|Memoji|翻譯"],
-["影音娛樂","音樂|音樂辨識|播放中|Podcast|有聲書|News|照片"],
-["時間管理","鬧鐘|世界時鐘|計時器|碼錶|行事曆|提醒事項"],
-["效率工具","備忘錄|語音備忘錄|計算機|捷徑|提示"],
-["導航與環境","地圖|指南針|尋找|天氣|警笛"],
-["系統與遙控","App Store|設定|錢包|股市|家庭|遙控器|相機遙控器"]];
+const GAP=80,CATS=[
+ ["健康監測","心率|心電圖|血氧濃度|生命徵象|睡眠|用藥|經期追蹤|正念|噪音"],
+ ["運動與戶外","活動記錄|體能訓練|準備指數|水深|潮汐"],
+ ["通訊與社交","電話|訊息|郵件|聯絡人|Memoji"],
+ ["影音娛樂","音樂|音樂辨識|播放中|Podcast|照片"],
+ ["時間管理","鬧鐘|世界時鐘|計時器|碼錶"],
+ ["工具程式","地圖|指南針|尋找|警笛|App Store|設定|錢包|家庭|遙控器|相機遙控器|計算機"],
+ ["生產力工具","行事曆|提醒事項|備忘錄|語音備忘錄|捷徑|提示"],
+ ["資訊與閱讀","天氣|翻譯|News|股市|有聲書"]
+];
 // 分類版佈局：每個分類從新的一列開始，列容量 3/4 交錯（依分類大小選起始列以減少空位），末列置中，分類間加大間距並畫細灰線
-const lines=[];
+const lines=[],labY=[];
 {let ry=0,seen=0;CATS.forEach((c,ci)=>{
+ labY.push(ry-64);
  const it=c[1].split('|').map(n=>apps.find(a=>a.n===n));seen+=it.length;
  const plan=s=>{let k=it.length,cap=s,r=[];while(k>0){r.push([cap,Math.min(cap,k)]);k-=cap;cap=cap===3?4:3}return r};
  const p3=plan(3),p4=plan(4),lf=p=>p[p.length-1][0]-p[p.length-1][1],pl=lf(p4)<lf(p3)?p4:p3;
  let j=0,last=ry;pl.forEach(([cap,fill])=>{for(let i=0;i<fill;i++){const a=it[j++];a.cx=(i-(fill-1)/2)*PITCH;a.cy=ry}last=ry;ry+=RH});
- if(ci<CATS.length-1){lines.push(last+(RH+GAP)/2);ry=last+RH+GAP}
+ if(ci<CATS.length-1){lines.push(last+RH/2+25);ry=last+RH+GAP}
 });if(seen!==apps.length)console.warn('分類總數不符')}
-const catCY=CATS.map(c=>{const ys=c[1].split('|').map(n=>apps.find(a=>a.n===n).cy);return(Math.min(...ys)+Math.max(...ys))/2});
+const catCY=labY.map(y=>y+104); // 分類置中時，名稱框固定在螢幕同一位置（以名稱框為基準）
 const nearestCat=y=>catCY.reduce((b,v,i)=>Math.abs(v-y)<Math.abs(catCY[b]-y)?i:b,0);
 apps.forEach(a=>{a.gx=a.x;a.gy=a.y});
 const GL=Math.max(...apps.map(a=>a.gy)),CL=Math.max(...apps.map(a=>a.cy));
 let YL=GL;
 const catIdx=CATS.map(c=>c[1].split('|').map(n=>apps.findIndex(a=>a.n===n)));
-function setLayout(m){const c=m==='cat';apps.forEach(a=>{a.x=c?a.cx:a.gx;a.y=c?a.cy:a.gy});YL=c?CL:GL;lineEls.forEach(l=>l.style.display=c?'block':'none')}
+function setLayout(m){const c=m==='cat';apps.forEach(a=>{a.x=c?a.cx:a.gx;a.y=c?a.cy:a.gy});YL=c?CL:GL;lineEls.forEach(l=>l.style.display=c?'block':'none');labEls.forEach(l=>l.style.display=c?'block':'none')}
 // 邊界：最上列貼齊螢幕上緣、最下列貼齊下緣（依縮放比例動態計算）；全部放得下時置中
 const yr=()=>{if(mode==='cat')return[catCY[0],catCY[catCY.length-1]];const m=260*Math.atanh((H/2-MG)/260)/z,lo=m,hi=YL-m;return lo>hi?[YL/2,YL/2]:[lo,hi]};
 const B={x0:-PITCH*.08,x1:PITCH*.08,get y0(){return yr()[0]},get y1(){return yr()[1]}};
@@ -163,16 +171,17 @@ let mode='grid',ox=0,oy=0,vx=0,vy=0,z=1,zt=1,task=null,done=0,rows=[],drag=null,
 const grid=$('grid'),list=$('list'),lin=document.createElement('div');lin.id='lin';list.appendChild(lin);const appRows=[];
 apps.forEach((a,i)=>{const e=new Image();e.src=a.src;e.className='ic';e.draggable=false;e.dataset.i=i;e.style.width=e.style.height=BASE+'px';a.el=e;grid.appendChild(e)});
 apps.forEach((a,i)=>{const r=document.createElement('div');r.className='row';r.dataset.i=i;const e=new Image();e.src=a.src;e.draggable=false;r.appendChild(e);r.appendChild(document.createTextNode(a.n));appRows[i]=r});
+const labEls=CATS.map(c=>{const l=document.createElement('div');l.className='catlab';l.textContent=c[0];grid.appendChild(l);return l});
 const lineEls=lines.map(()=>{const l=document.createElement('div');l.className='sep';grid.appendChild(l);return l});
 const f=d=>Math.max(.2,1-(d/230)**2-Math.max(0,d-135)*.0065);
-function render(){apps.forEach(a=>{let sx=(a.x-ox)*z,sy=(a.y-oy)*z;const d0=Math.hypot(sx,sy)||1e-6,d=260*Math.tanh(d0/260),k=d/d0,s=f(d)*z,sz=BASE*s;sx*=k;sy*=k;a.el.style.transform=`translate(${W/2+sx-sz/2}px,${H/2+sy-sz/2}px) scale(${s})`;a.el.style.zIndex=Math.round(s*100)});lines.forEach((ly0,i)=>{const sy=(ly0-oy)*z,d=260*Math.tanh(Math.abs(sy)/260),s=f(d);lineEls[i].style.transform=`translate(${W/2-115*s}px,${H/2+Math.sign(sy)*d}px) scaleX(${s})`})}
+function render(){apps.forEach(a=>{let sx=(a.x-ox)*z,sy=(a.y-oy)*z;const d0=Math.hypot(sx,sy)||1e-6,d=260*Math.tanh(d0/260),k=d/d0,s=f(d)*z,sz=BASE*s;sx*=k;sy*=k;a.el.style.transform=`translate(${W/2+sx-sz/2}px,${H/2+sy-sz/2}px) scale(${s})`;a.el.style.zIndex=Math.round(s*100)});lines.forEach((ly0,i)=>{const sy=(ly0-oy)*z,d=260*Math.tanh(Math.abs(sy)/260),s=f(d);lineEls[i].style.transform=`translate(${W/2-115*s}px,${H/2+Math.sign(sy)*d}px) scaleX(${s})`});labY.forEach((ly0,i)=>{const sy=(ly0-oy)*z,d=260*Math.tanh(Math.abs(sy)/260),s=Math.max(.4,f(d));labEls[i].style.transform=`translate(${W/2}px,${H/2+Math.sign(sy)*d}px) translate(-50%,-50%) scale(${s})`})}
 const over=(p,lo,hi)=>p<lo?p-lo:p>hi?p-hi:0;
-function pushY(d){const lo=B.y0,hi=B.y1,e=over(oy,lo,hi);oy+=d*(e&&Math.sign(e)===Math.sign(d)?.2:1);const m=18/z;oy=Math.max(lo-m,Math.min(hi+m,oy))}
+function pushY(d){const lo=B.y0,hi=B.y1,e=over(oy,lo,hi);oy+=d*(e&&Math.sign(e)===Math.sign(d)?.35:1);const m=24/z;oy=Math.max(lo-m,Math.min(hi+m,oy))}
 // 列表捲動：一畫面 5 列（列距 64px），含慣性與彈性回彈
 let ly=0,lv=0,lraf=0,lcount=50,catRows=null;
 const LMAX=()=>10+lcount*78+24-H,lset=()=>{lin.style.transform=`translateY(${-ly}px)`;const c=lin.children;for(let i=0;i<c.length;i++){const d=Math.abs(10+i*78+36-ly-H/2),s=Math.max(.7,1-(d/380)**2);c[i].style.transform=`translateX(${28*(d/175)**2}px) scale(${s})`}};
-function pushL(d){const mx=LMAX(),e=over(ly,0,mx);ly+=d*(e&&Math.sign(e)===Math.sign(d)?.2:1);ly=Math.max(-18,Math.min(mx+18,ly));lset()}
-function lloop(){lraf=0;let busy=false;if(!drag){ly+=lv;const e=over(ly,0,LMAX());if(e)lv=(lv-e*.2)*.55;else lv*=.94;if(Math.abs(lv)>.05||e)busy=true;else lv=0}lset();if(busy||drag)lraf=requestAnimationFrame(lloop)}
+function pushL(d){const mx=LMAX(),e=over(ly,0,mx);ly+=d*(e&&Math.sign(e)===Math.sign(d)?.35:1);ly=Math.max(-24,Math.min(mx+24,ly));lset()}
+function lloop(){lraf=0;let busy=false;if(!drag){ly+=lv;const e=over(ly,0,LMAX());if(e)lv=(lv-e*.14)*.68;else lv*=.94;if(Math.abs(lv)>.05||e)busy=true;else lv=0}lset();if(busy||drag)lraf=requestAnimationFrame(lloop)}
 function setRows(nodes){lin.replaceChildren(...nodes);lcount=nodes.length;ly=lv=0;lset()}
 function showList(){setRows(appRows)}
 function showCats(){if(!catRows)catRows=CATS.map((c,ci)=>{const r=document.createElement('div');r.className='row';r.dataset.c=ci;const m=document.createElement('div');m.className='cico';catIdx[ci].slice(0,4).forEach(i=>{const e=new Image();e.src=apps[i].src;e.draggable=false;m.appendChild(e)});r.appendChild(m);r.appendChild(document.createTextNode(c[0]));const s=document.createElement('small');s.textContent=' '+catIdx[ci].length;r.appendChild(s);return r});setRows(catRows)}
@@ -186,14 +195,14 @@ function loop(){
   if(sn){const d=catCY[snapC]-oy;vy=(vy+d*.1)*.68;vx=(vx-ox*.1)*.68;if(Math.abs(d)>.4||Math.abs(vy)>.05||Math.abs(ox)>.3)busy=true;else{oy=catCY[snapC];ox=0;vx=vy=0}}
   ox+=vx;oy+=vy;
   const ex=over(ox,B.x0,B.x1),ey=over(oy,B.y0,B.y1);
-  if(ex||ey){vx=(vx-ex*.2)*.55;vy=(vy-ey*.2)*.55}else if(!sn){vx*=.94;vy*=.94}
+  if(ex||ey){vx=(vx-ex*.14)*.68;vy=(vy-ey*.14)*.68}else if(!sn){vx*=.94;vy*=.94}
   if(Math.abs(vx)>.05||Math.abs(vy)>.05||ex||ey)busy=true;else vx=vy=0;
  }
  if(Math.abs(zt-z)>.002){z+=(zt-z)*.22;busy=true}else z=zt;
  if(z>=ZMAX*.97&&Date.now()>cool)openCenter();
  render();if(mode==='cat')labelUp();if(busy||drag)raf=requestAnimationFrame(loop)
 }
-function labelUp(){const e=$('clabel');e.style.display=mode==='cat'?'block':'none';if(mode==='cat')e.textContent=CATS[nearestCat(oy)][0]}
+function labelUp(){$('clabel').style.display='none'}
 function catStep(s){const b=snapC>=0?snapC:nearestCat(oy);snapC=Math.max(0,Math.min(catCY.length-1,b+s));kick()}
 function snapRelease(){const base=nearestCat(oy),c=nearestCat(oy+vy*12);snapC=Math.max(base-1,Math.min(base+1,c))}
 const kick=()=>{if(!raf)raf=requestAnimationFrame(loop)};
@@ -201,7 +210,7 @@ function openCenter(){cool=Date.now()+600;let b=0,m=1e9;apps.forEach((a,i)=>{con
 function zoomBy(k){if(isL()){pushL(k<1?60:-60);lkick();return}zt=Math.max(ZMIN,Math.min(ZMAX,zt*k));kick()}
 // ===== 遊戲流程 =====
 const NQ=10,MODES={grid:'蜂窩式',cat:'蜂窩式(有分類)',list:'條列式',catlist:'條列式(有分類)'};
-let G=null,pid='',chosen=null,locked=false,SC=1;
+let G=null,pid='',chosen=null,locked=false,SC=1;const PT=20000;
 const hs=s=>{let h=2166136261;for(const c of s){h^=c.charCodeAt(0);h=Math.imul(h,16777619)}return h>>>0};
 function toast(t,ok){const e=$('toast');e.textContent=t;e.className='toast on '+(ok===true?'ok':ok===false?'bad':'');clearTimeout(toast.t);toast.t=setTimeout(()=>e.classList.remove('on'),ok===true?700:1100)}
 function show(id){['intro','game','end'].forEach(s=>$('s-'+s).style.display=s===id?'flex':'none');if(id==='game')fitStage()}
@@ -214,39 +223,43 @@ function tap(i){
  if(i==null){G.err++;return}
  const a=apps[i];
  if(a.n===G.target){
+  const g0=G;
   G.rows.push({n:G.q+1,t:G.target,ms:Math.round(performance.now()-G.t0),er:G.err});
   toast('已開啟「'+a.n+'」',true);locked=true;
-  setTimeout(()=>{locked=false;if(G.q+1>=NQ)finish();else{G.q++;askQ()}},750);
+  setTimeout(()=>{locked=false;if(!G||G!==g0)return;if(!G.practice&&G.q+1>=NQ)finish();else{G.q++;askQ()}},750);
  }else{G.err++;toast('已開啟「'+a.n+'」',false)}
 }
-function askQ(){G.target=G.targets[G.q];G.err=0;resetView();$('qno').textContent=(G.q+1)+' / '+NQ;$('tgtName').textContent=G.target;G.t0=performance.now()}
+function nextTarget(){if(!G.bag||!G.bag.length){G.bag=names.slice();for(let i=G.bag.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[G.bag[i],G.bag[j]]=[G.bag[j],G.bag[i]]}if(G.bag[G.bag.length-1]===G.target)G.bag.unshift(G.bag.pop())}return G.bag.pop()}
+function askQ(){G.target=G.practice?nextTarget():G.targets[G.q];G.err=0;resetView();$('qno').textContent=G.practice?'練習 · 已完成 '+G.rows.length+' 題':(G.q+1)+' / '+NQ;$('tgtName').textContent=G.target;G.t0=performance.now()}
 function startGame(){
- pid=$('pid').value.trim();let s=hs(pid+'|'+chosen),r=()=>{s=s+0x6D2B79F5|0;let x=Math.imul(s^s>>>15,1|s);x=x+Math.imul(x^x>>>7,61|x)^x;return((x^x>>>14)>>>0)/4294967296};
+ pid=$('pid').value.trim();const r=Math.random,pr=$('prac').checked;
  const pool=names.slice();for(let i=pool.length-1;i>0;i--){const j=Math.floor(r()*(i+1));[pool[i],pool[j]]=[pool[j],pool[i]]}
- G={q:0,rows:[],err:0,target:'',t0:0,targets:pool.slice(0,NQ)};locked=false;
- show('game');setMode(chosen);askQ();
+ G={q:0,rows:[],err:0,target:'',t0:0,targets:pool.slice(0,NQ),practice:pr,start:0};locked=false;
+ show('game');setMode(chosen);askQ();G.start=performance.now();
 }
 function finish(){
- const tot=G.rows.reduce((a,r)=>a+r.ms,0),er=G.rows.reduce((a,r)=>a+r.er,0);
- $('endMode').textContent='受試者 '+pid+'　模式：'+MODES[chosen];
- $('eTotal').textContent=(tot/1000).toFixed(1)+' 秒';$('eErr').textContent=er;$('eAvg').textContent=(tot/1000/NQ).toFixed(1)+' 秒';
+ const pr=G.practice,n=G.rows.length,tot=G.rows.reduce((a,r)=>a+r.ms,0),er=G.rows.reduce((a,r)=>a+r.er,0),mn=pr?'（練習）':'';
+ $('endTitle').textContent=pr?'時間到！':'完成！';
+ $('endMode').textContent=(pid?'受試者 '+pid+'　':'')+'模式：'+MODES[chosen]+mn;
+ document.querySelectorAll('.sum small')[0].textContent=pr?'完成題數':'總時間';
+ $('eTotal').textContent=pr?n+' 題':(tot/1000).toFixed(1)+' 秒';$('eErr').textContent=er;$('eAvg').textContent=n?(tot/1000/n).toFixed(1)+' 秒':'—';
  $('log').innerHTML=G.rows.map(r=>`<tr><td>${r.n}</td><td>${r.t}</td><td>${(r.ms/1000).toFixed(2)}</td><td>${r.er}</td></tr>`).join('');
  const q=s=>'"'+String(s).replace(/"/g,'""')+'"';
- $('csv').value='participant,mode,trial,target,time_ms,errors\n'+G.rows.map(r=>[q(pid),q(MODES[chosen]),r.n,q(r.t),r.ms,r.er].join(',')).join('\n');
+ $('csv').value='participant,mode,trial,target,time_ms,errors\n'+G.rows.map(r=>[q(pid),q(MODES[chosen]+mn),r.n,q(r.t),r.ms,r.er].join(',')).join('\n');
  G=null;show('end');
 }
-setInterval(()=>{if(!G||!G.t0)return;const cur=locked?0:performance.now()-G.t0;$('clock').textContent=((G.rows.reduce((a,r)=>a+r.ms,0)+cur)/1000).toFixed(1)+' 秒'},100);
+setInterval(()=>{if(!G||!G.t0)return;if(G.practice){const rem=PT-(performance.now()-G.start);if(rem<=0){finish();return}$('clock').textContent='剩 '+Math.ceil(rem/1000)+' 秒';return}const cur=locked?0:performance.now()-G.t0;$('clock').textContent=((G.rows.reduce((a,r)=>a+r.ms,0)+cur)/1000).toFixed(1)+' 秒'},100);
 // 觸控／滑鼠拖曳
 $('screen').addEventListener('pointerdown',e=>{const t=e.target.closest('[data-i],[data-c],[data-b]');drag={x:e.clientX,y:e.clientY,lx:e.clientX,ly:e.clientY,lt:performance.now(),t,mv:false,s:0};vx=vy=0;lv=0;if(!isL())kick()});
 window.addEventListener('pointermove',e=>{
  if(!drag)return;
  if(Math.hypot(e.clientX-drag.x,e.clientY-drag.y)>6)drag.mv=true;
  if(!drag.mv)return;
- if(isL()){const dy=(e.clientY-drag.ly)/SC,e0=over(ly,0,LMAX());ly-=dy*(e0?.2:1);ly=Math.max(-18,Math.min(LMAX()+18,ly));lv=-dy;lset();drag.ly=e.clientY;drag.lx=e.clientX;return}
+ if(isL()){const dy=(e.clientY-drag.ly)/SC,e0=over(ly,0,LMAX());ly-=dy*(e0?.35:1);ly=Math.max(-24,Math.min(LMAX()+24,ly));lv=-dy;lset();drag.ly=e.clientY;drag.lx=e.clientX;return}
  const dx=(e.clientX-drag.lx)/SC,dy=(e.clientY-drag.ly)/SC;
- const kx=over(ox,B.x0,B.x1)?.2:1,ky=over(oy,B.y0,B.y1)?.2:1;
+ const kx=over(ox,B.x0,B.x1)?.35:1,ky=over(oy,B.y0,B.y1)?.35:1;
  const mx=-dx/z*kx,my=-dy/z*ky;ox+=mx;oy+=my;vx=mx;vy=my;
- ox=Math.max(B.x0-10,Math.min(B.x1+10,ox));oy=Math.max(B.y0-18/z,Math.min(B.y1+18/z,oy));
+ ox=Math.max(B.x0-12,Math.min(B.x1+12,ox));oy=Math.max(B.y0-24/z,Math.min(B.y1+24/z,oy));
  drag.lx=e.clientX;drag.ly=e.clientY;
 });
 window.addEventListener('pointerup',()=>{if(!drag)return;const d=drag;drag=null;if(d.mv){if(!isL()){if(mode==='cat')snapRelease();kick()}else lkick();return}rowTap(d.t)});
@@ -255,7 +268,9 @@ $('stage').addEventListener('wheel',e=>{e.preventDefault();if(isL()){pushL(e.del
 let cd=null;$('crown').addEventListener('pointerdown',e=>{cd=e.clientY;e.stopPropagation();$('crown').setPointerCapture(e.pointerId)});
 $('crown').addEventListener('pointermove',e=>{if(cd==null)return;const dy=cd-e.clientY;cd=e.clientY;if(!isL()){if(mode==='cat'){ca+=dy;if(Math.abs(ca)>30){catStep(ca>0?1:-1);ca=0}}else{pushY(dy*1.2/z);kick()}}else{pushL(dy*1.2);lkick()}});
 $('crown').addEventListener('pointerup',()=>{cd=null});
-const upd=()=>{const ok=$('pid').value.trim()&&chosen;$('go').disabled=!ok};
+const upd=()=>{const pr=$('prac').checked,ok=chosen&&(pr||$('pid').value.trim());$('go').disabled=!ok;$('go').textContent=pr?'開始練習':'開始'};
+$('prac').addEventListener('change',upd);
+document.querySelectorAll('.bk').forEach(b=>b.onclick=()=>{G=null;locked=false;show('intro')});
 $('pid').addEventListener('input',upd);
 $('modes').onclick=e=>{const b=e.target.closest('button');if(!b)return;chosen=b.dataset.m;[...$('modes').children].forEach(x=>x.classList.toggle('on',x===b));upd()};
 $('go').onclick=startGame;
