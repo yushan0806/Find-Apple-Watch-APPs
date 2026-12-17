@@ -210,6 +210,7 @@ function openCenter(){cool=Date.now()+600;let b=0,m=1e9;apps.forEach((a,i)=>{con
 function zoomBy(k){if(isL()){pushL(k<1?60:-60);lkick();return}zt=Math.max(ZMIN,Math.min(ZMAX,zt*k));kick()}
 // ===== 遊戲流程 =====
 const NQ=20,MODES={grid:'蜂窩式',cat:'蜂窩式(有分類)',list:'條列式',catlist:'條列式(有分類)'};
+const CODE={grid:'A',cat:'B',list:'C',catlist:'D'};
 let G=null,pid='',chosen=null,locked=false,SC=1;const PT=60000;
 const hs=s=>{let h=2166136261;for(const c of s){h^=c.charCodeAt(0);h=Math.imul(h,16777619)}return h>>>0};
 function toast(t,ok){const e=$('toast');e.textContent=t;e.className='toast on '+(ok===true?'ok':ok===false?'bad':'');clearTimeout(toast.t);toast.t=setTimeout(()=>e.classList.remove('on'),ok===true?700:1100)}
@@ -245,7 +246,7 @@ function finish(){
  $('eTotal').textContent=pr?n+' 題':(tot/1000).toFixed(1)+' 秒';$('eErr').textContent=er;$('eAvg').textContent=n?(tot/1000/n).toFixed(1)+' 秒':'—';
  $('log').innerHTML=G.rows.map(r=>`<tr><td>${r.n}</td><td>${r.t}</td><td>${(r.ms/1000).toFixed(2)}</td><td>${r.er}</td></tr>`).join('');
  const q=s=>'"'+String(s).replace(/"/g,'""')+'"';
- $('csv').value='participant,mode,trial,target,time_ms,errors\n'+G.rows.map(r=>[q(pid),q(MODES[chosen]+mn),r.n,q(r.t),r.ms,r.er].join(',')).join('\n');
+ $('csv').value='participant,mode,trial,target,time_ms,errors\n'+G.rows.map(r=>[q(pid),q(CODE[chosen]+mn),r.n,q(r.t),r.ms,r.er].join(',')).join('\n');
  G=null;show('end');
 }
 setInterval(()=>{if(!G||!G.t0)return;if(G.practice){const rem=PT-(performance.now()-G.start);if(rem<=0){finish();return}$('clock').textContent='剩 '+Math.ceil(rem/1000)+' 秒';return}const cur=locked?0:performance.now()-G.t0;$('clock').textContent=((G.rows.reduce((a,r)=>a+r.ms,0)+cur)/1000).toFixed(1)+' 秒'},100);
